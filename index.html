@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTM Table Generator</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #fff;
+      --line: #d9e0ea;
+      --text: #1d2939;
+      --muted: #667085;
+      --head: #eef3fb;
+      --ok: #0f8f5f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #eef3fb 0%, #f8fafc 100%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #e4e7ec;
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(16, 24, 40, 0.05);
+      padding: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .sub {
+      margin: 6px 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      width: min(420px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      height: 40px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #edf2f7;
+      color: var(--text);
+      height: 40px;
+    }
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      background: #fff;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 980px;
+    }
+    th, td {
+      border-bottom: 1px solid #eef1f5;
+      border-right: 1px solid #eef1f5;
+      vertical-align: top;
+      padding: 8px;
+    }
+    th:last-child, td:last-child { border-right: 0; }
+    th {
+      background: var(--head);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+    td.row-num {
+      width: 52px;
+      text-align: center;
+      color: var(--muted);
+      font-weight: 700;
+      background: #fbfcff;
+    }
+    .base-input {
+      width: 100%;
+      min-width: 260px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 13px;
+      background: transparent;
+      box-shadow: none;
+    }
+    .base-input::placeholder { color: #98a2b3; }
+    .base-input:focus {
+      border-color: #d9e0ea;
+      background: #fff;
+      outline: none;
+    }
+    .text-cell {
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--text);
+      padding: 6px 8px;
+    }
+    .destination-cell { font-weight: 700; }
+    .out {
+      display: grid;
+      grid-template-columns: auto;
+      gap: 4px;
+      align-items: center;
+      min-width: 66px;
+    }
+    .copy {
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #e8f3ff;
+      color: #0756a6;
+      border-radius: 8px;
+      white-space: nowrap;
+      height: 30px;
+      min-width: 58px;
+    }
+    .copy.copied {
+      background: #e7f7ef;
+      color: var(--ok);
+    }
+    .row-delete {
+      padding: 5px 8px;
+      font-size: 11px;
+      background: #fef3f2;
+      color: #b42318;
+      border-radius: 8px;
+      height: 30px;
+      min-width: 58px;
+    }
+    .invalid {
+      color: #b42318;
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 72px;
+    }
+    th:nth-child(5), th:nth-child(6), th:nth-child(7), th:nth-child(8),
+    td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8) {
+      width: 84px;
+      min-width: 84px;
+    }
+    th:last-child, td:last-child {
+      width: 70px;
+      min-width: 70px;
+      text-align: center;
+    }
+    .add-row-bottom {
+      width: 100%;
+      margin-top: 10px;
+      height: 40px;
+      background: #eef4ff;
+      color: #175cd3;
+      border: 1px dashed #b2ccff;
+    }
+    .restore-defaults {
+      background: #eef2f6;
+      color: var(--text);
+      border: 1px solid #d9e0ea;
+      height: 40px;
+      white-space: nowrap;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) {
+      .controls { display: block; }
+      .controls > * + * { margin-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>UTM Generator Table</h1>
+      <p class="sub">Paste links into the Base URL column. UTM links are generated automatically in each social column.</p>
+
+      <div class="controls">
+        <input id="searchInput" class="search-input" type="text" placeholder="Search destination or experience..." />
+        <button id="restoreDefaultsBtn" class="restore-defaults" type="button">Restore default links</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Base URL (paste here)</th>
+              <th>Destination</th>
+              <th>Experience</th>
+              <th>IG DM<br><span style="font-weight:400;color:#667085;">source=ig, medium=dm</span></th>
+              <th>IG Story<br><span style="font-weight:400;color:#667085;">source=ig, medium=story</span></th>
+              <th>Tiktok 1 DM<br><span style="font-weight:400;color:#667085;">source=tiktok1, medium=dm</span></th>
+              <th>Tiktok 2 DM<br><span style="font-weight:400;color:#667085;">source=tiktok2, medium=dm</span></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <button id="addRowBottom" class="add-row-bottom" type="button">+ Add 1 row</button>
+
+      <div class="hint">Tip: paste multiple links at once into the first Base URL cell and they will fill consecutive rows automatically.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "utm_tool_rows_v1";
+    const presets = [
+      { key: "ig_dm", label: "IG DM", source: "ig", medium: "dm" },
+      { key: "ig_story", label: "IG Story", source: "ig", medium: "story" },
+      { key: "tt1_dm", label: "Tiktok 1 DM", source: "tiktok1", medium: "dm" },
+      { key: "tt2_dm", label: "Tiktok 2 DM", source: "tiktok2", medium: "dm" },
+    ];
+
+    const initialRows = [
+      "https://www.justwandr.com/destinations/montenegro/experiences",
+      "https://www.justwandr.com/destinations/montenegro/experiences/13km-rafting-tour-on-the-tara-river-with-traditional-lunch",
+      "https://www.justwandr.com/destinations/montenegro/experiences/3-hour-blue-cave-and-kotor-bay-boat-tour-with-swimming",
+      "https://www.justwandr.com/destinations/montenegro/experiences/3-hour-kayak-tour-to-coastal-caves",
+      "https://www.justwandr.com/destinations/montenegro/experiences/4-lakes-e-bike-adventure-in-durmitor-national-park",
+      "https://www.justwandr.com/destinations/montenegro/experiences/boat-and-sup-tour-with-lunch-in-remote-fishermans-village",
+      "https://www.justwandr.com/destinations/montenegro/experiences/budva-island-and-snorkeling-boat-tour-with-hidden-caves",
+      "https://www.justwandr.com/destinations/montenegro/experiences/budva-kayak-and-hike-tour-to-sveti-nikola-island",
+      "https://www.justwandr.com/destinations/montenegro/experiences/canoeing-tour-on-the-tara-river",
+      "https://www.justwandr.com/destinations/montenegro/experiences/canyoning-adventure-in-nevidio-canyon",
+      "https://www.justwandr.com/destinations/montenegro/experiences/canyoning-drenovstica-extreme-adventure-in-budva",
+      "https://www.justwandr.com/destinations/montenegro/experiences/canyoning-medurec-river-extreme-adventure-near-bar",
+      "https://www.justwandr.com/destinations/montenegro/experiences/canyoning-skurda-river-extreme-adventure-in-kotor",
+      "https://www.justwandr.com/destinations/montenegro/experiences/discover-the-lustica-peninsula-by-e-bike",
+      "https://www.justwandr.com/destinations/montenegro/experiences/durmitor-tandem-paragliding-flight",
+      "https://www.justwandr.com/destinations/montenegro/experiences/epic-mountain-bike-adventure-in-vrmac-nature-park",
+      "https://www.justwandr.com/destinations/montenegro/experiences/half-day-packrafting-on-tara-river",
+      "https://www.justwandr.com/destinations/montenegro/experiences/kotor-3-in-1-boat-kayak-and-bike-tour-of-the-bay",
+      "https://www.justwandr.com/destinations/montenegro/experiences/kotor-private-2-hour-walking-tour-with-local-food-and-wine-tasting",
+      "https://www.justwandr.com/destinations/montenegro/experiences/lake-skadar-sunset-sup-tour",
+      "https://www.justwandr.com/destinations/montenegro/experiences/nature-boat-adventure-on-lake-skadar",
+      "https://www.justwandr.com/destinations/montenegro/experiences/olive-mill-tour-and-tasting-with-local-food-and-wine",
+      "https://www.justwandr.com/destinations/montenegro/experiences/scenic-boat-tour-on-piva-lake-with-cave-visit",
+      "https://www.justwandr.com/destinations/montenegro/experiences/skadar-lake-4-hour-wildlife-kayak-tour",
+      "https://www.justwandr.com/destinations/montenegro/experiences/skadar-lake-boat-tour-with-painting-workshop-and-wine-at-sunset",
+      "https://www.justwandr.com/destinations/montenegro/experiences/sunrise-birdwatching-boat-tour-on-lake-skadar",
+      "https://www.justwandr.com/destinations/montenegro/experiences/wine-and-food-tasting-in-a-traditional-winery",
+      "https://www.justwandr.com/destinations/montenegro/experiences/wine-tasting-and-vineyard-tour-at-family-winery",
+      "https://www.justwandr.com/destinations/montenegro/experiences/winery-tour-and-wine-tasting-with-boka-bay-views",
+      "https://www.justwandr.com/destinations/montenegro/experiences/zen-experience-on-skadar-lake",
+      "https://www.justwandr.com/destinations/albania/experiences",
+      "https://www.justwandr.com/destinations/albania/experiences/berat-day-trip-to-osumi-canyon-and-bogova-waterfall",
+      "https://www.justwandr.com/destinations/albania/experiences/berat-guided-walking-tour",
+      "https://www.justwandr.com/destinations/albania/experiences/durres-vineyard-and-bunker-cellar-tour-with-wine-tasting",
+      "https://www.justwandr.com/destinations/albania/experiences/olive-oil-tasting-experience-in-lukove",
+      "https://www.justwandr.com/destinations/albania/experiences/self-guided-sup-tour-on-buna-river",
+      "https://www.justwandr.com/destinations/albania/experiences/shkoder-lake-half-day-guided-sup-tour",
+      "https://www.justwandr.com/destinations/albania/experiences/theth-national-park-day-tour-with-local-guide",
+      "https://www.justwandr.com/destinations/albania/experiences/tirana-bike-tour-highlights-and-grand-park",
+      "https://www.justwandr.com/destinations/albania/experiences/tirana-city-and-food-tour",
+      "https://www.justwandr.com/destinations/albania/experiences/traditional-albanian-cooking-class-and-farm-experience-in-roshnik",
+      "https://www.justwandr.com/destinations/albania/experiences/traditional-cooking-class-in-tirana",
+      "https://www.justwandr.com/destinations/albania/experiences/wine-and-rakia-tasting-with-vineyard-tour-roshnik"
+    ];
+
+    const state = [];
+    const tbody = document.getElementById("tbody");
+    const tableWrap = document.querySelector(".table-wrap");
+    const addRowBottomBtn = document.getElementById("addRowBottom");
+    const searchInput = document.getElementById("searchInput");
+    const restoreDefaultsBtn = document.getElementById("restoreDefaultsBtn");
+
+    function buildUtmUrl(rawUrl, preset) {
+      const url = new URL(rawUrl.trim());
+      url.searchParams.set("utm_source", preset.source);
+      url.searchParams.set("utm_medium", preset.medium);
+      return url.toString();
+    }
+
+    function createRows(count) {
+      for (let i = 0; i < count; i++) {
+        state.push({ baseUrl: "" });
+      }
+      persistState();
+      render();
+    }
+
+    function ensureRows(minCount) {
+      if (state.length >= minCount) return;
+      createRows(minCount - state.length);
+    }
+
+    function sortStateRows() {
+      const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+      state.sort((a, b) => {
+        const aHasUrl = Boolean(a.baseUrl && a.baseUrl.trim());
+        const bHasUrl = Boolean(b.baseUrl && b.baseUrl.trim());
+        if (aHasUrl !== bHasUrl) return aHasUrl ? -1 : 1; // empty rows at bottom
+        if (!aHasUrl && !bHasUrl) return 0;
+
+        const aDest = extractDestination(a.baseUrl || "");
+        const bDest = extractDestination(b.baseUrl || "");
+        const destCmp = collator.compare(aDest, bDest);
+        if (destCmp !== 0) return destCmp;
+
+        const aExp = extractExperienceName(a.baseUrl || "");
+        const bExp = extractExperienceName(b.baseUrl || "");
+        return collator.compare(aExp, bExp);
+      });
+    }
+
+    function persistState() {
+      try {
+        const rows = state.map((row) => ({ baseUrl: row.baseUrl || "" }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return null;
+        return parsed
+          .filter((row) => row && typeof row.baseUrl === "string")
+          .map((row) => ({ baseUrl: row.baseUrl }));
+      } catch {
+        return null;
+      }
+    }
+
+    function extractExperienceName(rawUrl) {
+      try {
+        const url = new URL(rawUrl.trim());
+        const slug = url.pathname.split("/").filter(Boolean).pop() || "";
+        if (!slug) return "";
+        return slug
+          .split("-")
+          .filter(Boolean)
+          .map(word => /^[0-9]+[a-z]+$/i.test(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      } catch {
+        return "";
+      }
+    }
+
+    function extractDestination(rawUrl) {
+      try {
+        const url = new URL(rawUrl.trim());
+        const parts = url.pathname.split("/").filter(Boolean);
+        const destinationIndex = parts.indexOf("destinations");
+        const slug = destinationIndex >= 0 ? parts[destinationIndex + 1] || "" : "";
+        if (!slug) return "";
+        return slug
+          .split("-")
+          .filter(Boolean)
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(" ");
+      } catch {
+        return "";
+      }
+    }
+
+    function render(options = {}) {
+      const prevWindowScrollY = window.scrollY;
+      const prevWindowScrollX = window.scrollX;
+      const prevTableScrollTop = tableWrap ? tableWrap.scrollTop : 0;
+      const prevTableScrollLeft = tableWrap ? tableWrap.scrollLeft : 0;
+      const query = (searchInput.value || "").trim().toLowerCase();
+
+      tbody.innerHTML = state.map((row, index) => {
+        const destination = row.baseUrl.trim() ? extractDestination(row.baseUrl) : "";
+        const experienceName = row.baseUrl.trim() ? extractExperienceName(row.baseUrl) : "";
+        if (query) {
+          const haystack = `${destination} ${experienceName}`.toLowerCase();
+          if (!haystack.includes(query)) return "";
+        }
+        const cells = presets.map((preset) => {
+          let generated = "";
+          let invalid = false;
+          if (row.baseUrl.trim()) {
+            try {
+              generated = buildUtmUrl(row.baseUrl, preset);
+            } catch {
+              invalid = true;
+              generated = "Invalid URL";
+            }
+          }
+          const hasValidGenerated = Boolean(generated && !invalid);
+          const safeText = escapeHtml(generated);
+          return `
+            <td>
+              <div class="out">
+                ${invalid ? `<div class="out-text invalid" title="${escapeAttr(generated)}">${safeText}</div>` : ""}
+                ${hasValidGenerated ? `<button class="copy" type="button" data-row="${index}" data-preset="${preset.key}">Copy</button>` : ""}
+              </div>
+            </td>
+          `;
+        }).join("");
+
+        return `
+          <tr>
+            <td class="row-num">${index + 1}</td>
+            <td>
+              <input
+                class="base-input"
+                data-row="${index}"
+                value="${escapeAttr(row.baseUrl)}"
+                placeholder="https://www.example.com/page"
+              />
+            </td>
+            <td><div class="text-cell destination-cell">${escapeHtml(destination)}</div></td>
+            <td><div class="text-cell">${escapeHtml(experienceName)}</div></td>
+            ${cells}
+            <td><button class="row-delete" type="button" data-delete-row="${index}">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      bindEvents();
+
+      if (tableWrap) {
+        tableWrap.scrollTop = prevTableScrollTop;
+        tableWrap.scrollLeft = prevTableScrollLeft;
+      }
+      window.scrollTo(prevWindowScrollX, prevWindowScrollY);
+
+      const focusRowIndex = typeof options.focusRowRef !== "undefined"
+        ? state.indexOf(options.focusRowRef)
+        : options.focusRow;
+
+      if (typeof focusRowIndex === "number" && focusRowIndex >= 0) {
+        const input = tbody.querySelector(`.base-input[data-row="${focusRowIndex}"]`);
+        if (input) {
+          input.focus();
+          if (typeof options.selectionStart === "number" && typeof options.selectionEnd === "number") {
+            try {
+              input.setSelectionRange(options.selectionStart, options.selectionEnd);
+            } catch {}
+          }
+        }
+      }
+    }
+
+    function bindEvents() {
+      tbody.querySelectorAll(".base-input").forEach((input) => {
+        input.addEventListener("input", (e) => {
+          const rowIndex = Number(e.target.dataset.row);
+          const rowRef = state[rowIndex];
+          const selectionStart = e.target.selectionStart;
+          const selectionEnd = e.target.selectionEnd;
+          state[rowIndex].baseUrl = e.target.value;
+          sortStateRows();
+          persistState();
+          render({ focusRowRef: rowRef, selectionStart, selectionEnd });
+        });
+
+        input.addEventListener("paste", (e) => {
+          const text = (e.clipboardData || window.clipboardData).getData("text");
+          const lines = text.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
+          if (lines.length <= 1) return;
+
+          e.preventDefault();
+          const start = Number(e.target.dataset.row);
+          ensureRows(start + lines.length);
+          lines.forEach((line, offset) => {
+            state[start + offset].baseUrl = line;
+          });
+          sortStateRows();
+          persistState();
+          render();
+        });
+      });
+
+      tbody.querySelectorAll(".copy").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const rowIndex = Number(btn.dataset.row);
+          const preset = presets.find(p => p.key === btn.dataset.preset);
+          if (!preset) return;
+
+          try {
+            const text = buildUtmUrl(state[rowIndex].baseUrl, preset);
+            await navigator.clipboard.writeText(text);
+            const prev = btn.textContent;
+            btn.textContent = "Copied";
+            btn.classList.add("copied");
+            setTimeout(() => {
+              btn.textContent = prev;
+              btn.classList.remove("copied");
+            }, 900);
+          } catch {
+            // ignore invalid row
+          }
+        });
+      });
+
+      tbody.querySelectorAll("[data-delete-row]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rowIndex = Number(btn.dataset.deleteRow);
+          state.splice(rowIndex, 1);
+          persistState();
+          if (!state.length) createRows(1);
+          else render();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    addRowBottomBtn.addEventListener("click", () => createRows(1));
+    searchInput.addEventListener("input", () => render());
+    restoreDefaultsBtn.addEventListener("click", () => {
+      const existing = new Set(
+        state
+          .map((row) => (row.baseUrl || "").trim())
+          .filter(Boolean)
+      );
+      const missingDefaults = initialRows.filter((url) => !existing.has(url));
+      if (!missingDefaults.length) return;
+      state.push(...missingDefaults.map((baseUrl) => ({ baseUrl })));
+      sortStateRows();
+      persistState();
+      render();
+    });
+    const savedRows = loadPersistedState();
+    if (savedRows && savedRows.length) {
+      state.push(...savedRows);
+    } else {
+      state.push(...initialRows.map((baseUrl) => ({ baseUrl })));
+      persistState();
+    }
+    sortStateRows();
+    render();
+  </script>
+</body>
+</html>
