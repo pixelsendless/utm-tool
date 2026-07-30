@@ -72,12 +72,13 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       overflow: auto;
+      max-height: calc(100vh - 220px);
       background: #fff;
     }
     table {
       border-collapse: collapse;
       width: 100%;
-      min-width: 980px;
+      min-width: 900px;
     }
     th, td {
       border-bottom: 1px solid #eef1f5;
@@ -90,7 +91,7 @@
       background: var(--head);
       position: sticky;
       top: 0;
-      z-index: 1;
+      z-index: 2;
       text-align: left;
       font-size: 12px;
       line-height: 1.25;
@@ -125,6 +126,15 @@
       padding: 6px 8px;
     }
     .destination-cell { font-weight: 700; }
+    th:nth-child(3), td:nth-child(3) {
+      width: 112px;
+      min-width: 112px;
+      max-width: 112px;
+    }
+    td:nth-child(3) .base-input {
+      min-width: 0;
+      width: 100%;
+    }
     .out {
       display: grid;
       grid-template-columns: auto;
@@ -165,7 +175,7 @@
       max-width: 72px;
     }
     th:nth-child(5), th:nth-child(6), th:nth-child(7), th:nth-child(8),
-    td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8) {
+    th:nth-child(9), td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8), td:nth-child(9) {
       width: 84px;
       min-width: 84px;
     }
@@ -189,6 +199,13 @@
       height: 40px;
       white-space: nowrap;
     }
+    .clear-table {
+      background: #fff1f0;
+      color: #b42318;
+      border: 1px solid #fecdca;
+      height: 40px;
+      white-space: nowrap;
+    }
     .hint {
       color: var(--muted);
       font-size: 13px;
@@ -197,6 +214,7 @@
     @media (max-width: 900px) {
       .controls { display: block; }
       .controls > * + * { margin-top: 12px; }
+      .search-input { width: 100%; }
     }
   </style>
 </head>
@@ -209,6 +227,7 @@
       <div class="controls">
         <input id="searchInput" class="search-input" type="text" placeholder="Search destination or experience..." />
         <button id="restoreDefaultsBtn" class="restore-defaults" type="button">Restore default links</button>
+        <button id="clearTableBtn" class="clear-table" type="button">Clear table</button>
       </div>
 
       <div class="table-wrap">
@@ -223,6 +242,7 @@
               <th>IG Story<br><span style="font-weight:400;color:#667085;">source=ig, medium=story</span></th>
               <th>Tiktok 1 DM<br><span style="font-weight:400;color:#667085;">source=tiktok1, medium=dm</span></th>
               <th>Tiktok 2 DM<br><span style="font-weight:400;color:#667085;">source=tiktok2, medium=dm</span></th>
+              <th>FB Comment<br><span style="font-weight:400;color:#667085;">source=fb, medium=comment</span></th>
               <th></th>
             </tr>
           </thead>
@@ -242,10 +262,10 @@
       { key: "ig_story", label: "IG Story", source: "ig", medium: "story" },
       { key: "tt1_dm", label: "Tiktok 1 DM", source: "tiktok1", medium: "dm" },
       { key: "tt2_dm", label: "Tiktok 2 DM", source: "tiktok2", medium: "dm" },
+      { key: "fb_comment", label: "FB Comment", source: "fb", medium: "comment" },
     ];
 
     const initialRows = [
-      "https://www.justwandr.com/destinations/montenegro/experiences",
       "https://www.justwandr.com/destinations/montenegro/experiences/13km-rafting-tour-on-the-tara-river-with-traditional-lunch",
       "https://www.justwandr.com/destinations/montenegro/experiences/3-hour-blue-cave-and-kotor-bay-boat-tour-with-swimming",
       "https://www.justwandr.com/destinations/montenegro/experiences/3-hour-kayak-tour-to-coastal-caves",
@@ -275,7 +295,6 @@
       "https://www.justwandr.com/destinations/montenegro/experiences/wine-tasting-and-vineyard-tour-at-family-winery",
       "https://www.justwandr.com/destinations/montenegro/experiences/winery-tour-and-wine-tasting-with-boka-bay-views",
       "https://www.justwandr.com/destinations/montenegro/experiences/zen-experience-on-skadar-lake",
-      "https://www.justwandr.com/destinations/albania/experiences",
       "https://www.justwandr.com/destinations/albania/experiences/berat-day-trip-to-osumi-canyon-and-bogova-waterfall",
       "https://www.justwandr.com/destinations/albania/experiences/berat-guided-walking-tour",
       "https://www.justwandr.com/destinations/albania/experiences/durres-vineyard-and-bunker-cellar-tour-with-wine-tasting",
@@ -283,11 +302,38 @@
       "https://www.justwandr.com/destinations/albania/experiences/self-guided-sup-tour-on-buna-river",
       "https://www.justwandr.com/destinations/albania/experiences/shkoder-lake-half-day-guided-sup-tour",
       "https://www.justwandr.com/destinations/albania/experiences/theth-national-park-day-tour-with-local-guide",
+      "https://www.justwandr.com/destinations/albania/experiences/sunset-water-bike-tour-on-lake-shkoder",
       "https://www.justwandr.com/destinations/albania/experiences/tirana-bike-tour-highlights-and-grand-park",
       "https://www.justwandr.com/destinations/albania/experiences/tirana-city-and-food-tour",
       "https://www.justwandr.com/destinations/albania/experiences/traditional-albanian-cooking-class-and-farm-experience-in-roshnik",
       "https://www.justwandr.com/destinations/albania/experiences/traditional-cooking-class-in-tirana",
-      "https://www.justwandr.com/destinations/albania/experiences/wine-and-rakia-tasting-with-vineyard-tour-roshnik"
+      "https://www.justwandr.com/destinations/albania/experiences/wine-and-rakia-tasting-with-vineyard-tour-roshnik",
+      "https://www.justwandr.com/destinations/albania/experiences/mesi-bridge-kiri-river-and-waterfalls-tour",
+      "https://www.justwandr.com/destinations/albania/experiences/osumi-canyoning-adventure",
+      "https://www.justwandr.com/destinations/albania/experiences/black-drin-river-rafting-adventure",
+      "https://www.justwandr.com/destinations/albania/experiences/himara-boat-tour-to-grama-bay",
+      "https://www.justwandr.com/destinations/albania/experiences/himara-boat-tour-to-pirates-cave",
+      "https://www.justwandr.com/destinations/albania/experiences/dhermi-dive-to-the-wreck-plane-mig-21",
+      "https://www.justwandr.com/destinations/albania/experiences/dhermi-guided-kayak-tour-to-pirate-cave-and-gjipe-beach",
+      "https://www.justwandr.com/destinations/albania/experiences/dhermi-dive-to-polumbari-shipwreck",
+      "https://www.justwandr.com/destinations/albania/experiences/canyoning-in-gjipe-canyon",
+      "https://www.justwandr.com/destinations/albania/experiences/nivica-canyon-peshtura-waterfall-and-brataj-bridge-day-tour",
+      "https://www.justwandr.com/destinations/albania/experiences/porto-palermo-jal-beach-and-dhermi-day-trip",
+      "https://www.justwandr.com/destinations/albania/experiences/boat-tour-to-gremina-kakome-krorez-and-coastal-caves",
+      "https://www.justwandr.com/destinations/albania/experiences/rafting-tour-on-the-vjosa-river",
+      "https://www.justwandr.com/destinations/albania/experiences/olive-oil-tasting-experience-in-lukove",
+      "https://www.justwandr.com/destinations/croatia/experiences/blue-and-green-caves-kolocep-bay-boat-tour-dubrovnik",
+      "https://www.justwandr.com/destinations/croatia/experiences/cavtat-zen-kayaking-tour-with-swim-stop",
+      "https://www.justwandr.com/destinations/croatia/experiences/dubrovnik-lemon-gardens-tasting-and-farm-experience",
+      "https://www.justwandr.com/destinations/croatia/experiences/dubrovnik-countryside-tasting-wine-olive-oil-and-homemade-liqueurs",
+      "https://www.justwandr.com/destinations/croatia/experiences/dubrovnik-taste-olive-oil-with-a-sommelier",
+      "https://www.justwandr.com/destinations/croatia/experiences/explore-the-konavle-valley-on-horseback",
+      "https://www.justwandr.com/destinations/croatia/experiences/split-blue-lagoon-trogir-and-solta-island-boat-tour",
+      "https://www.justwandr.com/destinations/croatia/experiences/split-family-farm-experience-with-olive-oil-and-wine-tasting",
+      "https://www.justwandr.com/destinations/croatia/experiences/omis-canyoning-on-cetina-river",
+      "https://www.justwandr.com/destinations/croatia/experiences/rafting-on-the-cetina-river-with-picnic",
+      "https://www.justwandr.com/destinations/croatia/experiences/omis-rafting-day-on-cetina-river-with-breakfast-and-lunch",
+      "https://www.justwandr.com/destinations/croatia/experiences/brela-scuba-dive"
     ];
 
     const state = [];
@@ -296,6 +342,7 @@
     const addRowBottomBtn = document.getElementById("addRowBottom");
     const searchInput = document.getElementById("searchInput");
     const restoreDefaultsBtn = document.getElementById("restoreDefaultsBtn");
+    const clearTableBtn = document.getElementById("clearTableBtn");
 
     function buildUtmUrl(rawUrl, preset) {
       const url = new URL(rawUrl.trim());
@@ -306,7 +353,7 @@
 
     function createRows(count) {
       for (let i = 0; i < count; i++) {
-        state.push({ baseUrl: "" });
+        state.push({ baseUrl: "", experience: "" });
       }
       persistState();
       render();
@@ -325,20 +372,23 @@
         if (aHasUrl !== bHasUrl) return aHasUrl ? -1 : 1; // empty rows at bottom
         if (!aHasUrl && !bHasUrl) return 0;
 
-        const aDest = extractDestination(a.baseUrl || "");
-        const bDest = extractDestination(b.baseUrl || "");
+        const aDest = (a.destination && a.destination.trim()) || extractDestination(a.baseUrl || "");
+        const bDest = (b.destination && b.destination.trim()) || extractDestination(b.baseUrl || "");
         const destCmp = collator.compare(aDest, bDest);
         if (destCmp !== 0) return destCmp;
 
-        const aExp = extractExperienceName(a.baseUrl || "");
-        const bExp = extractExperienceName(b.baseUrl || "");
+        const aExp = (a.experience && a.experience.trim()) || extractExperienceName(a.baseUrl || "");
+        const bExp = (b.experience && b.experience.trim()) || extractExperienceName(b.baseUrl || "");
         return collator.compare(aExp, bExp);
       });
     }
 
     function persistState() {
       try {
-        const rows = state.map((row) => ({ baseUrl: row.baseUrl || "" }));
+        const rows = state.map((row) => ({
+          baseUrl: row.baseUrl || "",
+          experience: row.experience || "",
+        }));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
       } catch {
         // ignore storage errors
@@ -353,7 +403,10 @@
         if (!Array.isArray(parsed)) return null;
         return parsed
           .filter((row) => row && typeof row.baseUrl === "string")
-          .map((row) => ({ baseUrl: row.baseUrl }));
+          .map((row) => ({
+            baseUrl: row.baseUrl,
+            experience: typeof row.experience === "string" ? row.experience : "",
+          }));
       } catch {
         return null;
       }
@@ -400,7 +453,7 @@
 
       tbody.innerHTML = state.map((row, index) => {
         const destination = row.baseUrl.trim() ? extractDestination(row.baseUrl) : "";
-        const experienceName = row.baseUrl.trim() ? extractExperienceName(row.baseUrl) : "";
+        const experienceName = (row.experience || "").trim() || (row.baseUrl.trim() ? extractExperienceName(row.baseUrl) : "");
         if (query) {
           const haystack = `${destination} ${experienceName}`.toLowerCase();
           if (!haystack.includes(query)) return "";
@@ -435,12 +488,30 @@
               <input
                 class="base-input"
                 data-row="${index}"
+                data-field="baseUrl"
                 value="${escapeAttr(row.baseUrl)}"
                 placeholder="https://www.example.com/page"
               />
             </td>
-            <td><div class="text-cell destination-cell">${escapeHtml(destination)}</div></td>
-            <td><div class="text-cell">${escapeHtml(experienceName)}</div></td>
+            <td>
+              <input
+                class="base-input"
+                data-row="${index}"
+                data-field="destination"
+                value="${escapeAttr(destination)}"
+                placeholder="Destination"
+                readonly
+              />
+            </td>
+            <td>
+              <input
+                class="base-input"
+                data-row="${index}"
+                data-field="experience"
+                value="${escapeAttr(row.experience || experienceName)}"
+                placeholder="Experience"
+              />
+            </td>
             ${cells}
             <td><button class="row-delete" type="button" data-delete-row="${index}">Delete</button></td>
           </tr>
@@ -458,9 +529,10 @@
       const focusRowIndex = typeof options.focusRowRef !== "undefined"
         ? state.indexOf(options.focusRowRef)
         : options.focusRow;
+      const focusField = options.focusField || "baseUrl";
 
       if (typeof focusRowIndex === "number" && focusRowIndex >= 0) {
-        const input = tbody.querySelector(`.base-input[data-row="${focusRowIndex}"]`);
+        const input = tbody.querySelector(`.base-input[data-row="${focusRowIndex}"][data-field="${focusField}"]`);
         if (input) {
           input.focus();
           if (typeof options.selectionStart === "number" && typeof options.selectionEnd === "number") {
@@ -479,13 +551,18 @@
           const rowRef = state[rowIndex];
           const selectionStart = e.target.selectionStart;
           const selectionEnd = e.target.selectionEnd;
-          state[rowIndex].baseUrl = e.target.value;
-          sortStateRows();
+          const field = e.target.dataset.field || "baseUrl";
+          if (field === "destination") return;
+          state[rowIndex][field] = e.target.value;
+          if (field === "baseUrl") {
+            sortStateRows();
+          }
           persistState();
-          render({ focusRowRef: rowRef, selectionStart, selectionEnd });
+          render({ focusRowRef: rowRef, focusField: field, selectionStart, selectionEnd });
         });
 
         input.addEventListener("paste", (e) => {
+          if ((e.target.dataset.field || "baseUrl") !== "baseUrl") return;
           const text = (e.clipboardData || window.clipboardData).getData("text");
           const lines = text.split(/\r?\n/).map(v => v.trim()).filter(Boolean);
           if (lines.length <= 1) return;
@@ -558,16 +635,24 @@
       );
       const missingDefaults = initialRows.filter((url) => !existing.has(url));
       if (!missingDefaults.length) return;
-      state.push(...missingDefaults.map((baseUrl) => ({ baseUrl })));
+      state.push(...missingDefaults.map((baseUrl) => ({ baseUrl, destination: "", experience: "" })));
       sortStateRows();
+      persistState();
+      render();
+    });
+    clearTableBtn.addEventListener("click", () => {
+      state.length = 0;
       persistState();
       render();
     });
     const savedRows = loadPersistedState();
     if (savedRows && savedRows.length) {
-      state.push(...savedRows);
+      state.push(...savedRows.map((row) => ({
+        baseUrl: row.baseUrl || "",
+        experience: row.experience || "",
+      })));
     } else {
-      state.push(...initialRows.map((baseUrl) => ({ baseUrl })));
+      state.push(...initialRows.map((baseUrl) => ({ baseUrl, experience: "" })));
       persistState();
     }
     sortStateRows();
